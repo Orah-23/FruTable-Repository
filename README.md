@@ -1,18 +1,18 @@
 FruTable
 
-FruTable is a web-based e-commerce platform designed for selling fresh fruits and vegetables online. The platform provides users with a convenient way to explore available products, create accounts, place orders, and track their orders.
+FruTable is a web-based e-commerce platform designed to make buying fresh fruits and vegetables online easier and more convenient. The platform allows users to browse available products, create accounts, log in, place orders, and track their purchases.
 
-The website focuses on providing a simple and user-friendly online shopping experience.
+The website aims to provide a simple, accessible, and user-friendly online shopping experience.
 
 Features
 
 - Product Browsing: Explore available fruits and vegetables.
-- User Registration: Create an account using the signup functionality.
+- User Registration: Create an account using the sign-up functionality.
 - User Authentication: Securely log in to an existing account.
-- Online Ordering: Select products and place orders.
-- Order Management: View and check previously placed orders.
-- Responsive Interface: User-friendly website interface.
-- Database Integration: Store and manage product and order information.
+- Online Ordering: Select products and place orders online.
+- Order Management: View order history and check previously placed orders.
+- Responsive Interface: Enjoy a user-friendly interface across different screen sizes.
+- Database Integration: Store and manage product, customer, and order information.
 
 Technologies Used
 
@@ -21,7 +21,7 @@ React| Frontend user interface
 HTML5| Website structure
 CSS3| Styling and layout
 JavaScript| Application functionality
-Node.js| Backend runtime
+Node.js| Backend runtime environment
 SQL| Database structure and management
 
 Project Structure
@@ -47,56 +47,59 @@ frutable/
 
 Installation and Setup
 
-1. Clone the repository
+1. Clone the Repository
 
 git clone https://github.com/Orah-23/FruTable-Repository.git
 
-2. Navigate to the project directory
+2. Navigate to the Project Directory
 
 cd FruTable-Repository
 
-3. Install dependencies
+3. Install Dependencies
 
 npm install
 
-4. Configure environment variables
+4. Configure Environment Variables
 
-Create a ".env" file in the project root and configure the required environment variables.
+Create a ".env" file in the project's root directory and configure the required environment variables, such as database credentials and application settings.
 
-Do not upload your ".env" file to GitHub because it may contain sensitive credentials.
+Important: Never upload your ".env" file to GitHub, as it may contain sensitive information and credentials.
 
-5. Configure the database
+5. Configure the Database
 
-Use the provided "schema.sql" file to create the required database tables.
+Use the provided "schema.sql" file to create the required database and tables.
 
-6. Start the application
+Make sure your database server is running and that the database connection settings are correctly configured in your ".env" file.
+
+6. Start the Application
 
 npm start
 
-Check "package.json" for the available scripts if your start command is different.
+Refer to "package.json" for the available scripts if the start command is different.
 
 Core Functionality
 
 FruTable allows customers to:
 
 1. Browse available fruits and vegetables.
-2. Register a new account.
-3. Log in to their accounts.
-4. Place orders for available products.
-5. Access their order history and check their orders.
+2. Register new accounts.
+3. Log in securely to their accounts.
+4. Select products and place orders.
+5. View their order history and track previously placed orders.
 
 Security
 
-- Environment variables are used for application configuration.
+- Environment variables are used to manage application configuration.
 - Sensitive configuration files are excluded from version control.
-- User authentication is supported.
+- User authentication functionality is implemented.
+- Database credentials are kept separate from the application source code.
 
-Developer
+Future Improvements
 
-F.O. Kgatlhanye
-
-- GitHub: "@Orah-23" (https://github.com/Orah-23)
-- Project: "FruTable Repository" (https://github.com/Orah-23/FruTable-Repository)
+- Replace hardcoded data with dynamically retrieved database records.
+- Implement administrative functionality for managing products, users, and orders.
+- Expand order management capabilities.
+- Improve the overall shopping experience with additional features.
 
 ---
 
