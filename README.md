@@ -1,106 +1,156 @@
-FruTable
+# Frutable
 
-FruTable is a web-based e-commerce platform designed to make buying fresh fruits and vegetables online easier and more convenient. The platform allows users to browse available products, create accounts, log in, place orders, and track their purchases.
+Frutable is a web-based e-commerce platform that makes buying fresh fruit and vegetables online easier and more convenient. Customers can browse products, create an account, sign in, place orders and follow the progress of their deliveries. All prices are in South African rand (ZAR).
 
-The website aims to provide a simple, accessible, and user-friendly online shopping experience.
+The goal is a simple, accessible and user-friendly shopping experience on phones, tablets and laptops.
 
-Features
+## Features
 
-- Product Browsing: Explore available fruits and vegetables.
-- User Registration: Create an account using the sign-up functionality.
-- User Authentication: Securely log in to an existing account.
-- Online Ordering: Select products and place orders online.
-- Order Management: View order history and check previously placed orders.
-- Responsive Interface: Enjoy a user-friendly interface across different screen sizes.
-- Database Integration: Store and manage product, customer, and order information.
+- **Product browsing:** search, filter by category (fruit or vegetables) and sort by price.
+- **Exclusive sales:** discounted products with a countdown to midnight.
+- **User accounts:** register with first name, last name, email and password, then sign in and out.
+- **Saved cart:** each signed-in user's cart is stored in the database and is there again after signing back in.
+- **Online ordering:** place an order with a delivery suburb. Free delivery over R350, otherwise R35.
+- **Order history and tracking:** view past orders and follow their progress from placed to packing, out for delivery and delivered.
+- **FAQ and About sections:** the questions and answers are loaded from the database.
+- **Shop dashboard:** an owner overview with sales and recent orders (currently sample figures).
+- **Responsive interface:** layouts for phones, tablets and laptops.
+- **Real product photos:** downloaded once and served from the project itself.
 
-Technologies Used
+## Technologies Used
 
-Technology| Purpose
-React| Frontend user interface
-HTML5| Website structure
-CSS3| Styling and layout
-JavaScript| Application functionality
-Node.js| Backend runtime environment
-SQL| Database structure and management
+| Technology | Purpose |
+| --- | --- |
+| React 18 (loaded from a CDN, with htm) | Frontend user interface |
+| HTML5 and CSS3 | Page structure, styling and layout |
+| JavaScript | Application logic |
+| Node.js and Express | Backend server and REST API |
+| MySQL or MariaDB | Database for products, FAQs, users, carts and orders |
+| mysql2 | Database driver |
+| bcryptjs | Password hashing |
+| jsonwebtoken | Sign-in sessions |
+| dotenv | Environment variables |
 
-Project Structure
+## Project Structure
 
+```text
 frutable/
-│
 ├── public/
-│   ├── index.html
-│   ├── js/
-│   │   ├── app.js
-│   │   └── modals/
-│   │       ├── auth.js
-│   │       └── orders.js
-│   └── styles/
-│       └── style.css
-│
+│   ├── index.html        # Whole frontend (React app, styles and scripts)
+│   └── img/              # Product photos (created by fetch-images.js)
+├── server.js             # Express server and API
+├── fetch-images.js       # Downloads product photos and links them in the database
+├── schema.sql            # Database, tables and starter data
 ├── package.json
 ├── package-lock.json
-├── server.js
-├── schema.sql
+├── .env                  # Your private settings (never commit this)
 ├── .gitignore
 └── README.md
+```
 
-Installation and Setup
+## Installation and Setup
 
-1. Clone the Repository
+### 1. Clone the repository
 
+```bash
 git clone https://github.com/Orah-23/FruTable-Repository.git
-
-2. Navigate to the Project Directory
-
 cd FruTable-Repository
+```
 
-3. Install Dependencies
+### 2. Install dependencies
 
+```bash
 npm install
+```
 
-4. Configure Environment Variables
+### 3. Create the database
 
-Create a ".env" file in the project's root directory and configure the required environment variables, such as database credentials and application settings.
+Make sure MySQL or MariaDB is running, then load the schema. It creates the `frutable` database, its tables, the products and the FAQs.
 
-Important: Never upload your ".env" file to GitHub, as it may contain sensitive information and credentials.
+```bash
+mysql -u root -p < schema.sql
+```
 
-5. Configure the Database
+On MariaDB you can use `mariadb` instead of `mysql`. If you already have an older `frutable` database, drop it first with `DROP DATABASE frutable;`. This deletes its data.
 
-Use the provided "schema.sql" file to create the required database and tables.
+### 4. Configure environment variables
 
-Make sure your database server is running and that the database connection settings are correctly configured in your ".env" file.
+Create a `.env` file in the project's root folder:
 
-6. Start the Application
+```text
+DB_HOST=localhost
+DB_USER=your_database_user
+DB_PASSWORD=your_database_password
+DB_NAME=frutable
+PORT=3000
+JWT_SECRET=a-long-random-string-of-16-or-more-characters
+```
 
+Generate a secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+```
+
+**Important:** never upload your `.env` file to GitHub. It contains credentials. Make sure `.gitignore` lists `.env` and `node_modules/`.
+
+### 5. Download the product photos
+
+```bash
+node fetch-images.js
+```
+
+This downloads photos from Wikimedia Commons into `public/img/`, updates the database to use them and saves the photographers and licences in `public/img/credits.json`. Check each licence and give credit where it requires it before publishing the site. You can also put your own photos in `public/img/` and point a product at one:
+
+```sql
+UPDATE products SET image_url = '/img/apples.jpg' WHERE name = 'Gala apples';
+```
+
+### 6. Start the application
+
+```bash
 npm start
+```
 
-Refer to "package.json" for the available scripts if the start command is different.
+Open http://localhost:3000 in your browser.
 
-Core Functionality
+## Running on Android (Termux)
 
-FruTable allows customers to:
+```bash
+pkg install nodejs mariadb
+mysqld_safe &
+```
 
-1. Browse available fruits and vegetables.
-2. Register new accounts.
-3. Log in securely to their accounts.
-4. Select products and place orders.
-5. View their order history and track previously placed orders.
+Then follow the steps above. The database stops when Termux is closed, so run `mysqld_safe &` again at the start of each session, before `npm start`.
 
-Security
+## Managing Orders
 
-- Environment variables are used to manage application configuration.
-- Sensitive configuration files are excluded from version control.
-- User authentication functionality is implemented.
-- Database credentials are kept separate from the application source code.
+Orders do not move forward on their own. Update an order's status in the database and the customer sees the new progress under **My orders**:
 
-Future Improvements
+```sql
+UPDATE orders SET status = 'packing' WHERE id = 1;
+UPDATE orders SET status = 'out_for_delivery' WHERE id = 1;
+UPDATE orders SET status = 'delivered', delivered_at = NOW() WHERE id = 1;
+```
 
-- Replace hardcoded data with dynamically retrieved database records.
-- Implement administrative functionality for managing products, users, and orders.
-- Expand order management capabilities.
-- Improve the overall shopping experience with additional features.
+Valid statuses are `pending`, `packing`, `out_for_delivery`, `delivered` and `cancelled`.
+
+## Security
+
+- Passwords are hashed with bcrypt and never stored as plain text.
+- Sign-in uses a signed token in an HttpOnly cookie.
+- Database queries use parameters to prevent SQL injection.
+- Prices, delivery fees and stock are calculated on the server, not trusted from the browser.
+- Settings and credentials live in `.env`, which is kept out of version control.
+
+## Future Improvements
+
+- Connect the dashboard to real order and customer data.
+- Add an administrator area to manage products, users and orders.
+- Add login attempt limiting and email verification.
+- Add online payments and order confirmation emails.
+- Add product ratings, reviews and a wishlist.
 
 ---
 
-FruTable – Bringing fresh fruits and vegetables closer to you.
+Frutable: bringing fresh fruit and vegetables closer to you.
