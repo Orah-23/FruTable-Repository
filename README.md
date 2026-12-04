@@ -1,6 +1,6 @@
 # Frutable
 
-Frutable is a web-based e-commerce platform that makes buying fresh fruit and vegetables online easier and more convenient. Customers can browse products, create an account, sign in, place orders and follow the progress of their deliveries. All prices are in South African rand (ZAR).
+Frutable is a web-based e-commerce platform that makes buying fresh fruit and vegetables online easier and more convenient. Customers can browse products, create an account, sign in, place orders and follow the progress of their deliveries. Admin can add new products, change order delivery status, remove users and check business revenue. All prices are in South African rand (ZAR).
 
 The goal is a simple, accessible and user-friendly shopping experience on phones, tablets and laptops.
 
@@ -13,6 +13,7 @@ The goal is a simple, accessible and user-friendly shopping experience on phones
 - **Online ordering:** place an order with a delivery suburb. Free delivery over R350, otherwise R35.
 - **Order history and tracking:** view past orders and follow their progress from placed to packing, out for delivery and delivered.
 - **FAQ and About sections:** the questions and answers are loaded from the database.
+- **Admin functionality:** an owner can manage orders, users and products.
 - **Shop dashboard:** an owner overview with sales and recent orders (currently sample figures).
 - **Responsive interface:** layouts for phones, tablets and laptops.
 - **Real product photos:** downloaded once and served from the project itself.
@@ -37,6 +38,10 @@ The goal is a simple, accessible and user-friendly shopping experience on phones
 frutable/
 ├── public/
 │   ├── index.html        # Whole frontend (React app, styles and scripts)
+│   ├── modals/
+│   │    ├── admin.js     # Admin
+│   │    ├── auth.js
+│   │    └── orders.js
 │   └── img/              # Product photos (created by fetch-images.js)
 ├── server.js             # Express server and API
 ├── fetch-images.js       # Downloads product photos and links them in the database
@@ -145,8 +150,6 @@ Valid statuses are `pending`, `packing`, `out_for_delivery`, `delivered` and `ca
 
 ## Future Improvements
 
-- Connect the dashboard to real order and customer data.
-- Add an administrator area to manage products, users and orders.
 - Add login attempt limiting and email verification.
 - Add online payments and order confirmation emails.
 - Add product ratings, reviews and a wishlist.
