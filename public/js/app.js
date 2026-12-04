@@ -1,18 +1,20 @@
 /*
-   Author: F.O. Kgatlhanye
-   Date: 2026/11/30
-   Description: Main functionality for FruTable website
+  Author: F.O. Kgatlhanye
+  Date: 2026/11/30
+  Description: Main functionality for FruTable website
 */
 
 const { useState, useEffect, useRef } = React;
 const html = htm.bind(React.createElement);
 const Auth = window.FrutableAuth;
 const Orders = window.FrutableOrders;
+const Admin = window.FrutableAdmin;
 const fmt = (n) => {
     const [a, b] = n.toFixed(2).split(".");
     return [a.replace(/\B(?=(\d{3})+(?!\d))/g, " "), b];
 };
 const R = (n) => "R" + fmt(n).join(".");
+const Rs = (n) => (Number.isInteger(n) ? "R" + n : R(n));
 const price = (p) => (p.s ? p.p * (1 - p.s / 100) : p.p);
 
 /* Real fruit and vegetable photos in the background. They only move while the page is scrolled. */
@@ -99,7 +101,7 @@ function Img({ p }) {
           />`
         : html`<div class="em">${p.n}</div>`;
 }
-function Prod({ p, add }) {
+function Prod({ p, add, min }) {
     const [a, b] = fmt(price(p));
     return html`<div class="pc">
         ${p.s && html`<span class="badge">−${p.s}%</span>`}
@@ -108,26 +110,11 @@ function Prod({ p, add }) {
         <div class="pu">${p.u}</div>
         <div class="pr">R ${a}<sup>${b}</sup></div>
         ${p.s && html`<div class="was">${R(p.p)}</div>`}
-        <div class="free">Free delivery over R350</div>
+        ${min > 0 &&
+        html`<div class="free">Free delivery over ${Rs(min)}</div>`}
         <button class="add" onClick=${() => add(p.id)}>Add to cart</button>
     </div>`;
 }
-const Q = [
-    ["Mon", 4200],
-    ["Tue", 3800],
-    ["Wed", 5100],
-    ["Thu", 4700],
-    ["Fri", 6900],
-    ["Sat", 8200],
-    ["Sun", 5600],
-];
-const ORD = [
-    ["#1048", "Thando M.", "Soweto", 386.5, "Delivered"],
-    ["#1049", "Aisha K.", "Durban", 212.9, "Packing"],
-    ["#1050", "Pieter V.", "Stellenbosch", 544, "Packing"],
-    ["#1051", "Lerato N.", "Sandton", 129.97, "Delivered"],
-    ["#1052", "Sipho D.", "Umhlanga", 298.4, "Delivered"],
-];
 
 function App() {
     const [cart, setCart] = useState({}),
@@ -137,7 +124,13 @@ function App() {
         [q, setQ] = useState(""),
         [sort, setSort] = useState(""),
         [orders, setOrders] = useState(null),
-        [menu, setMenu] = useState(false);
+        [menu, setMenu] = useState(false),
+        [adminOpen, setAdminOpen] = useState(false),
+        [cfg, setCfg] = useState({
+            deliveryFee: 0,
+            freeDeliveryMin: 0,
+            categories: [],
+        });
     useEffect(() => {
         if (!menu) return;
         const c = () => setMenu(false);
@@ -165,17 +158,24 @@ function App() {
             return j;
         });
     const toObj = (c) => Object.fromEntries(c.map((x) => [x.id, x.qty]));
-    useEffect(() => {
-        Promise.all([api("/api/products"), api("/api/faqs")])
-            .then(([a, b]) => {
+    const loadCatalog = () =>
+        Promise.all([
+            api("/api/products"),
+            api("/api/faqs"),
+            api("/api/config"),
+        ])
+            .then(([a, b, c]) => {
                 setP(a);
                 setFAQ(b);
+                setCfg(c);
             })
             .catch(() =>
                 setErr(
                     "Could not load data from the database. Check that the API and MySQL are running."
                 )
             );
+    useEffect(() => {
+        loadCatalog();
         api("/api/me")
             .then((u) =>
                 api("/api/cart").then((c) => {
@@ -218,6 +218,7 @@ function App() {
         setCart({});
         setDone(false);
         setOrders(null);
+        setAdminOpen(false);
     };
     const showOrders = async () => {
         setOpen(false);
@@ -255,7 +256,8 @@ function App() {
         const p = P.find((x) => x.id === i);
         return p ? a + price(p) * cart[i] : a;
     }, 0);
-    const ship = sub > 0 && sub < 350 ? 35 : 0;
+    const ship =
+        sub > 0 && sub < cfg.freeDeliveryMin ? cfg.deliveryFee : 0;
     const term = q.trim().toLowerCase();
     const list = P.filter(
         (p) =>
@@ -268,11 +270,17 @@ function App() {
             : 0
     );
     const sales = P.filter((p) => p.s);
-    const best = Math.max(...Q.map((x) => x[1]));
+    const maxSale = Math.max(0, ...P.map((p) => p.s || 0));
+    const isAdmin = user && user.role === "admin";
+    const openAdmin = (e) => {
+        e.preventDefault();
+        setAdminOpen(true);
+    };
     return html`<div>
         <${Bg} imgs=${P.filter((p) => p.img).map((p) => p.img)} />
         <div class="top">
-            Free delivery on orders over R350 · Packed fresh every morning
+            ${cfg.freeDeliveryMin > 0 &&
+            "Free delivery on orders over " + Rs(cfg.freeDeliveryMin) + " · "}Packed fresh every morning
         </div>
         <header>
             <div class="wrap hd">
@@ -337,6 +345,15 @@ function App() {
                           </button>
                           ${menu &&
                           html`<div class="dd">
+                              ${isAdmin &&
+                              html`<button
+                                  onClick=${() => {
+                                      setMenu(false);
+                                      setAdminOpen(true);
+                                  }}
+                              >
+                                  Admin dashboard
+                              </button>`}
                               <button
                                   onClick=${() => {
                                       setMenu(false);
@@ -360,12 +377,16 @@ function App() {
             </div>
             <nav class="cats">
                 <div class="wrap">
-                    <a href="#shop" onClick=${() => setCat("Fruit")}>Fruit</a
-                    ><a href="#shop" onClick=${() => setCat("Vegetables")}
-                        >Vegetables</a
-                    ><a href="#deals">Exclusive sales</a><a href="#faq">FAQ</a
-                    ><a href="#dashboard">Dashboard</a
-                    ><a href="#about">About</a>
+                    ${cfg.categories.map(
+                        (c) =>
+                            html`<a
+                                key=${c.id}
+                                href="#shop"
+                                onClick=${() => setCat(c.name)}
+                                >${c.name}</a
+                            >`
+                    )}<a href="#deals">Exclusive sales</a><a href="#faq">FAQ</a>${isAdmin &&
+                    html`<a href="#top" onClick=${openAdmin}>Dashboard</a>`}<a href="#about">About</a>
                 </div>
             </nav>
         </header>
@@ -456,6 +477,15 @@ function App() {
                       Sign in to check out
                   </button>`}
         </aside>`}
+        ${adminOpen &&
+        isAdmin &&
+        html`<${Admin}
+            api=${api}
+            me=${user}
+            cats=${cfg.categories}
+            onClose=${() => setAdminOpen(false)}
+            onChanged=${loadCatalog}
+        />`}
         ${orders &&
         html`<${Orders} orders=${orders} onClose=${() => setOrders(null)} />`}
         ${auth &&
@@ -477,12 +507,14 @@ function App() {
                 </div>
             </div>
             <div class="tiles">
-                <div class="tile t1">
-                    <b>Up to 30% off</b>Exclusive deals end at midnight
-                </div>
-                <div class="tile t2">
-                    <b>Free delivery</b>On orders over R350
-                </div>
+                ${maxSale > 0 &&
+                html`<div class="tile t1">
+                    <b>Up to ${maxSale}% off</b>Exclusive deals end at midnight
+                </div>`}
+                ${cfg.freeDeliveryMin > 0 &&
+                html`<div class="tile t2">
+                    <b>Free delivery</b>On orders over ${Rs(cfg.freeDeliveryMin)}
+                </div>`}
             </div>
         </section>
         <section id="deals" class="wrap">
@@ -496,7 +528,7 @@ function App() {
                 </div>
                 <div class="row">
                     ${sales.map(
-                        (p) => html`<${Prod} key=${p.id} p=${p} add=${add} />`
+                        (p) => html`<${Prod} key=${p.id} p=${p} add=${add} min=${cfg.freeDeliveryMin} />`
                     )}
                 </div>
             </div>
@@ -517,7 +549,7 @@ function App() {
                     </select>
                 </div>
                 <div class="sh">
-                    ${["All", "Fruit", "Vegetables"].map(
+                    ${["All", ...cfg.categories.map((c) => c.name)].map(
                         (c) =>
                             html`<button
                                 key=${c}
@@ -536,7 +568,7 @@ function App() {
                 html`<p>No products match your search.</p>`}
                 <div class="gr">
                     ${list.map(
-                        (p) => html`<${Prod} key=${p.id} p=${p} add=${add} />`
+                        (p) => html`<${Prod} key=${p.id} p=${p} add=${add} min=${cfg.freeDeliveryMin} />`
                     )}
                 </div>
             </div>
@@ -551,75 +583,6 @@ function App() {
                             <p>${f[1]}</p>
                         </details>`
                 )}
-            </div>
-        </section>
-        <section id="dashboard" class="wrap">
-            <div class="pan">
-                <h2>Shop dashboard</h2>
-                <p class="mute">
-                    Sample figures for the shop owner. Orders placed in the shop
-                    are saved to MySQL.
-                </p>
-                <div class="kpis">
-                    <div class="kpi">
-                        <span>Revenue this week</span
-                        ><b>${R(Q.reduce((a, x) => a + x[1], 0))}</b>
-                    </div>
-                    <div class="kpi"><span>Orders today</span><b>64</b></div>
-                    <div class="kpi"><span>Customers</span><b>1 312</b></div>
-                    <div class="kpi">
-                        <span>Cart in progress</span><b>${R(sub)}</b>
-                    </div>
-                </div>
-                <div class="two">
-                    <div class="kpi">
-                        <b style=${{ fontSize: 16 }}>Daily sales</b>
-                        <div class="chart">
-                            ${Q.map(
-                                (x) =>
-                                    html`<div
-                                        key=${x[0]}
-                                        title=${R(x[1])}
-                                        style=${{
-                                            height: (x[1] / best) * 100 + "%",
-                                        }}
-                                    >
-                                        <i>${x[0]}</i>
-                                    </div>`
-                            )}
-                        </div>
-                    </div>
-                    <div class="kpi tw">
-                        <b style=${{ fontSize: 16 }}>Recent orders</b>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Order</th>
-                                    <th>Customer</th>
-                                    <th>Total</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${ORD.map(
-                                    (o) =>
-                                        html`<tr key=${o[0]}>
-                                            <td>${o[0]}</td>
-                                            <td>${o[1]}</td>
-                                            <td>${R(o[3])}</td>
-                                            <td
-                                                class=${o[4] === "Delivered"
-                                                    ? "ok"
-                                                    : "wait"}
-                                            >
-                                                ${o[4]}
-                                            </td>
-                                        </tr>`
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
             </div>
         </section>
         <section id="about" class="wrap">
@@ -663,24 +626,28 @@ function App() {
                     </div>
                     <div>
                         <h4>Shop</h4>
-                        <a href="#shop" onClick=${() => setCat("Fruit")}
-                            >Fruit</a
-                        ><a href="#shop" onClick=${() => setCat("Vegetables")}
-                            >Vegetables</a
-                        ><a href="#deals">Exclusive sales</a>
+                        ${cfg.categories.map(
+                            (c) =>
+                                html`<a
+                                    key=${c.id}
+                                    href="#shop"
+                                    onClick=${() => setCat(c.name)}
+                                    >${c.name}</a
+                                >`
+                        )}<a href="#deals">Exclusive sales</a>
                     </div>
                     <div>
                         <h4>Help</h4>
                         <a href="#faq">Questions and answers</a
-                        ><a href="#dashboard">Shop dashboard</a
-                        ><a href="#about">About us</a>
+                        >${isAdmin &&
+                            html`<a href="#top" onClick=${openAdmin}>Shop dashboard</a>`}<a href="#about">About us</a>
                     </div>
                     <div>
                         <h4>Delivery</h4>
                         <span class="l"
                             >Gauteng, Western Cape and KwaZulu-Natal</span
-                        ><span class="l">Free over R350</span
-                        ><span class="l"
+                        >${cfg.freeDeliveryMin > 0 &&
+                            html`<span class="l">Free over ${Rs(cfg.freeDeliveryMin)}</span>`}<span class="l"
                             >Pay by card, instant EFT or Capitec Pay</span
                         >
                     </div>

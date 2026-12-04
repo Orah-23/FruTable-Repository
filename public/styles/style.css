@@ -764,3 +764,72 @@ footer a:hover {
         font-size: 20px;
     }
 }
+
+/* ---------- Admin panel ---------- */
+.adm {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: var(--bg);
+    overflow: auto;
+}
+.adm-h {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--pri);
+    padding: 10px 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.adm-h .wrap {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.adm-h h2 {
+    margin-right: auto;
+    color: var(--onpri);
+}
+.adm .modal {
+    z-index: 70;
+}
+.bad {
+    color: var(--red);
+    font-weight: 700;
+}
+.frm {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 1fr 1fr;
+}
+.frm .full {
+    grid-column: 1 / -1;
+}
+.frm label {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--mute);
+}
+td select {
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: inherit;
+    background: #fff;
+}
+td .chip,
+.kpi .chip:disabled {
+    padding: 5px 10px;
+}
+.chip:disabled,
+td select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+@media (max-width: 560px) {
+    .frm {
+        grid-template-columns: 1fr;
+    }
+}
